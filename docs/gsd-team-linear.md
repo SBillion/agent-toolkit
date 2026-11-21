@@ -7,10 +7,12 @@ title: GSD in a team with Linear
 
 GSD plans and executes; Linear records what was decided. The two must not drift.
 
-These conventions also ship as a directory you install in a project —
-[`templates/rules/`](../templates/rules/index.md), written by
-`agent-rules <PREFIX> [base-branch]` and pointed to from `AGENTS.md`. This page
-keeps the explanation; those files are what an agent reads.
+These conventions also ship as a shared library —
+[`templates/rules/`](../templates/rules/index.md) — read in place by the
+`agent-rules` skill. A repo records its variables with
+`agent-rules init --prefix <PREFIX> --tracker linear`, and shared repos commit
+their own `docs/rules/` with `--local`. This page keeps the explanation; those
+files are what an agent reads.
 
 For running several features or repos at once, and for onboarding a teammate, see
 [workspaces, workstreams and shared `.planning/`](gsd-team-workspaces.md).

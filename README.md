@@ -72,7 +72,7 @@ Beyond the method, the scripts that keep it affordable and grounded:
 | [`bin/gsd-compact-all`](bin/gsd-compact-all) | Turn on compact artifacts in every project under a root. |
 | [`plugins/gitnexus-guard.ts`](plugins/gitnexus-guard.ts) | Refuses a source edit until the code graph has been queried once. |
 | [`config/defaults.example.json`](config/defaults.example.json) | Three-tier model routing, per agent. |
-| [`templates/rules/`](templates/rules/) · [`bin/agent-rules`](bin/agent-rules) | The agent rules to install in a new repo (delivery, GSD, tests, language, security), and its installer. |
+| [`templates/rules/`](templates/rules/) · [`bin/agent-rules`](bin/agent-rules) | The agent rules as one shared library, the router skill, and the per-repo manifest that points at them. |
 | [`config/opencode.jsonc`](config/opencode.jsonc) · [`config/dcp.jsonc`](config/dcp.jsonc) | Context caps and pruning thresholds. |
 | [`AGENTS.md`](AGENTS.md) | Global tool-routing rules for the agent. |
 
@@ -100,7 +100,7 @@ overwriting** anything. Model IDs in `config/` must match your provider.
 | [gitnexus](docs/gitnexus.md) | Give the model the graph instead of the files |
 | [GSD in a team with Linear](docs/gsd-team-linear.md) | Tickets, branches, stacked PRs, conventional commits |
 | [Workspaces and workstreams](docs/gsd-team-workspaces.md) | Parallel features, multiple repos, parallel milestones, shared `.planning/`, onboarding |
-| [Agent rules](templates/rules/index.md) | The conventions to install in a new repo: delivery, GSD, tests, language, security |
+| [Agent rules](templates/rules/index.md) | One library plus a `.agent-rules` manifest per repo: delivery, GSD, tests, language, security |
 
 ## A note on trust
 

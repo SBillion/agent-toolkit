@@ -67,35 +67,39 @@ are in [model routing](model-routing.md).
 
 ```bash
 cd <your-repo>
-agent-rules INT main --hooks                  # Linear, team INT, integration branch main
-agent-rules --tracker outline                 # tracked in Outline: no id in branches
-agent-rules --tracker none                    # personal repo: no tickets at all
+agent-rules init --tracker none                    # personal repo, shared library
+agent-rules init --prefix INT --tracker linear     # Linear, team INT, global rules
+agent-rules init --prefix EXS --tracker linear --local   # shared repo, rules committed
 ```
 
-It writes `docs/rules/` (delivery, GSD, testing, engineering, deployment,
-language, security, how an agent works, and how the repos of one product relate),
-fills in your ticket prefix and integration branch, and with `--hooks` installs
-the `commit-msg` hook that reads the ticket from the branch, writes it at the end
-of the subject and refuses a phase-number scope. An existing hook is never
-overwritten: diff it, then add `--force` when you have taken what it did.
+It writes `.agent-rules`, five lines: where the rules live, the tracker, the
+prefix, the integration branch, and the stacks that trigger the deploy section.
+`install.sh` links the library to `~/.agent-rules/` and the router skill
+(`agent-rules`) into every installed runtime, so the rules are read in place:
+editing one file updates every repo.
 
-Then point `AGENTS.md` at the index — one section, once:
+`--local` instead copies `docs/rules/` into the repo and is the source of truth
+there. Use it when the repo is shared and its contributors do not have this
+toolkit — the rules still bind everyone through `AGENTS.md`.
+
+Then point `AGENTS.md` at the router, one section, once:
 
 ```markdown
 ## Agent rules
 
-Delivery, GSD, testing, language and security rules: [docs/rules/index.md](docs/rules/index.md).
-Read it before your first branch or commit.
+Delivery, GSD, testing, language, security and deploy rules: load the
+`agent-rules` skill before your first branch or commit.
 ```
 
-Or load it always and skip the pointer, in `opencode.json`:
+Repos that need a deterministic load can list the files in `opencode.json`
+instead of relying on the skill:
 
 ```json
-{ "instructions": ["AGENTS.md", "docs/rules/index.md"] }
+{ "instructions": ["AGENTS.md", "~/.agent-rules/index.md"] }
 ```
 
-Rules are installed as **files in the repo**, never as a URL: see
-[why below](#why-the-rules-are-files-not-a-link).
+The arguments for one library over copies, and for committed copies in shared
+repos, are in [why the rules are a library](#why-the-rules-are-a-library).
 
 ## 4. The daily loop
 
@@ -132,7 +136,7 @@ docker run --rm -v "$PWD/docs:/srv/jekyll" -p 4000:4000 \
 Then push to `main` and check the page after the Pages build finishes
 (`gh api repos/SBillion/agent-toolkit/pages --jq .status`).
 
-## Why the rules are files, not a link
+## Why the rules are a library, not a URL
 
 An `AGENTS.md` that points at the Pages site looks tidy and fails in practice:
 
@@ -142,5 +146,14 @@ An `AGENTS.md` that points at the Pages site looks tidy and fails in practice:
 - a local file is greppable, diffable, and travels with the branch that changed
   the rule.
 
-Publish the rules for humans; keep the copy the agent reads in the repo. If you
-want one source, generate the page **from** the file — never the other way.
+A local library is the middle ground: a real file, read in place, updated by
+`git pull`, with no copy to drift. `--hooks` still installs the `commit-msg`
+hook that reads the ticket from the branch, writes it at the end of the subject
+and refuses a phase-number scope.
+
+The one case for committed copies is a shared repo: its contributors do not have
+your `~/.agent-rules/`, and a rule that binds only you does not bind the team.
+`rules=local` keeps that repo's `docs/rules/` authoritative and the router reads
+it instead of the library.
+
+Publish the rules for humans; keep the file the agent reads on the machine.

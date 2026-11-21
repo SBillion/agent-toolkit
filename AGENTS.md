@@ -35,6 +35,13 @@ gsd-recall "sentry" --all --project letmegetin
 It greps every message of every past session in this project. Skip it for pure
 code structure — that is gitnexus.
 
+## Project rules — `agent-rules` skill
+
+Before the first branch, commit, plan, test or deploy in any repo, load the
+`agent-rules` skill. It reads that repo's `.agent-rules` (tracker, prefix, base
+branch, stacks) and opens the matching files in `~/.agent-rules/`, or in the
+repo's own `docs/rules/` when the manifest says `rules=local`.
+
 ## Scale
 
 All three are cheap: a query is a few hundred tokens, a full file read is thousands.
