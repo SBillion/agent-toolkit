@@ -66,6 +66,8 @@ Beyond the method, the scripts that keep it affordable and grounded:
 | Path | What it does |
 |---|---|
 | [`bin/gsd-credits`](bin/gsd-credits) | Swap every agent and the default model between a subscription and pay-per-token credits, then rebake. |
+| [`bin/pi-credits`](bin/pi-credits) | The same four backends for pi: rewrites `defaultModel` in `~/.pi/agent/settings.json`. |
+| [`bin/openfox-credits`](bin/openfox-credits) | The same four backends for OpenFox: rewrites `defaultModelSelection` in its config. |
 | [`bin/gsd-usage`](bin/gsd-usage) | What sessions actually cost — per day, model and agent, at list prices. |
 | [`bin/gsd-recall`](bin/gsd-recall) | Search every past session verbatim. "What did we decide, and why?" |
 | [`bin/gsd-fresh`](bin/gsd-fresh) | Report or reindex stale code-graph indexes. |
