@@ -75,6 +75,7 @@ Beyond the method, the scripts that keep it affordable and grounded:
 | [`plugins/gitnexus-guard.ts`](plugins/gitnexus-guard.ts) | Refuses a source edit until the code graph has been queried once. |
 | [`config/defaults.example.json`](config/defaults.example.json) | Three-tier model routing, per agent. |
 | [`templates/rules/`](templates/rules/) · [`bin/agent-rules`](bin/agent-rules) | The agent rules as one shared library, the router skill, and the per-repo manifest that points at them. |
+| [`templates/openfox-skills/`](templates/openfox-skills/) | The GSD method as six OpenFox skills (fast, quick, plan, debug, review, ship), installed by `install.sh`. |
 | [`config/opencode.jsonc`](config/opencode.jsonc) · [`config/dcp.jsonc`](config/dcp.jsonc) | Context caps and pruning thresholds. |
 | [`AGENTS.md`](AGENTS.md) | Global tool-routing rules for the agent. |
 

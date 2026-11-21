@@ -26,6 +26,16 @@ for dir in "$oc/skills" "$HOME/.pi/agent/skills" "$fox/skills"; do
   echo "installed $dir/agent-rules"
 done
 
+# OpenFox has no GSD runtime; these are the method as skills.
+if [ -d "$fox" ]; then
+  mkdir -p "$fox/skills"
+  for d in "$here"/templates/openfox-skills/*/; do
+    d="${d%/}"
+    ln -sfn "$d" "$fox/skills/$(basename "$d")"
+  done
+  echo "installed $(ls "$here/templates/openfox-skills" | wc -l | tr -d ' ') OpenFox skill(s)"
+fi
+
 mkdir -p "$oc/plugins"
 for f in "$here/plugins/gitnexus-guard.ts"; do
   dest="$oc/plugins/$(basename "$f")"
