@@ -9,8 +9,9 @@ The rules are markdown in one library, not copies. Resolve them before your
 first branch, commit, plan, test or deploy.
 
 1. Find `.agent-rules` at the repo root, or in the nearest parent directory.
-   If there is none, use the defaults `rules=global tracker=none base=main
-   stacks=` and say so in one line.
+   If there is none, say so in one line and treat the tracker as **unknown**,
+   not as `none`: ask whether the work needs a ticket id before writing the
+   branch or the commit. Default to `base=main` and `stacks=` only after that.
 2. `rules=local` — read `docs/rules/index.md` in that repo. That copy is the
    team's source of truth; never substitute the global library for it.
    Otherwise read `~/.agent-rules/index.md`.
