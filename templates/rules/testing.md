@@ -42,6 +42,9 @@ the boundary. Test what the user sees (roles, labels, text), not internal state.
   A kind nobody runs is a kind that rots.
 - **Every commit leaves CI green.** A red gate is fixed before the next task, not
   carried.
+- **Run the suite the way CI runs it**, from the repo root: `python -m pytest`,
+  not bare `pytest`. A `tests/` layout that imports the package fails on the
+  missing `sys.path` entry, and the failure then looks like a broken test.
 - Tests never call a real API, a real mailbox or a paid provider. Boundaries are
   mocks or fakes; the one suite allowed to hit a real service runs against a
   dedicated test installation, never production.

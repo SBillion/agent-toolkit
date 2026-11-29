@@ -40,6 +40,39 @@ Test-only branches are reported as warnings, not failures: a test change is
 sometimes the work. What is never acceptable is a **code** slice that also moves
 the test configuration, removes an assertion, or shrinks the suite.
 
+## Read the exit code, not the prose
+
+An agent reports success from what it read on the screen. Two commands make that
+lie:
+
+- **`pip install` returns 0 on a resolver conflict.** It prints
+  `ERROR: pip's dependency resolver…`, then `Successfully installed`, then exits
+  0 — a pipeline that only reads the code sees nothing. Run `pip check` after an
+  install batch and require `No broken requirements found.`
+- **`touch`, `mkdir`, `cp`, `mv`, `rm` print nothing at all.** Silence is not
+  proof: `ls` the result, `pwd` after a `cd`.
+
+`echo $?` after the command, or the runner's own exit code, is the only evidence.
+A command that exits 130 (128 + SIGINT) was interrupted, whatever it printed.
+
+## Which diff are you reading
+
+| Command | Compares | Misses |
+|---|---|---|
+| `git diff` | working tree ↔ index | everything already staged |
+| `git diff --cached` | index ↔ last commit | the edit you made after `git add` |
+| `git diff HEAD` | working tree ↔ last commit | untracked files |
+
+So an empty `git diff` does not mean the work is empty — it often means
+everything is already staged — and `git diff HEAD` still cannot show a file the
+agent created and never added. `git status --short` is the only view that names
+them all; `MM file.py` there means the file was staged and then edited again, and
+the commit will not contain the last edit.
+
+`git log --stat --oneline` is the other half: a commit titled "fix typo" that
+changes 400 lines across 12 files is a commit to inspect. `git log -S "<term>"
+--oneline` finds the commits where the *number of occurrences* changed.
+
 ## Refusing a diff
 
 Refusing is three gestures: do not accept, restore, and **write the reason** with

@@ -111,6 +111,14 @@ feat(runs): stop leaving a finished run on "Read the offer" (INT-42)
   `.planning/phases/03-billing/PLAN.md` — as a reference, never as a label.
 - **Atomic commits**: one logical change each, and every commit leaves CI green.
   Do not mix a refactor with a behaviour change.
+- **`git status` before every `add` and every `commit`**, and read the two
+  columns: `MM file` means staged then edited again, so the commit misses the
+  last edit.
+- **Stage by name, not by `.`** — `git add path/a path/b`, or `git add -p` to
+  pick hunks. `git add .` stages modified, new and deleted together, which is how
+  an agent commits `node_modules/` or `.env` in one line.
+- **`--amend` only on an unpushed commit**, and put `--` between options and
+  paths (`git log -- style.css`) so a misnamed branch is not read as a revision.
 - Breaking change: `!` after the type/scope plus a `BREAKING CHANGE:` footer.
 - **Rebase, not squash**: the individual commits are the record. Never force a
   push onto a branch you do not own.
