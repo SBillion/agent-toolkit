@@ -120,6 +120,13 @@ gitleaks detect --source . --config .gitleaks.toml
   PR from thirteen billed minutes into one. Keep the secret scan unconditional,
   and remember a skipped job counts as a pass in branch protection: keep each
   filter in the same PR as the code it guards.
+- **Prove the filter can read the diff.** A job that computes the changed paths
+  from a `git fetch` of the base fails open when that fetch cannot authenticate —
+  a checkout with `persist-credentials: false` plus a private repository is
+  enough — and then every PR runs everything while the filter looks installed.
+  Read its log once on a docs-only PR: it must name what it skipped, and the log
+  must not say "could not read the base". Skips keyed on the event payload (a
+  draft PR) need no fetch and cannot rot this way.
 - **Cache on the lockfile hash**, never on a branch name.
 - **Images build on every pull request; they are pushed only from the
   integration branch, tagged by commit SHA.** A mutable `latest` tag is not a
