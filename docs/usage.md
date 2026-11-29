@@ -110,6 +110,8 @@ gsd-recall "quota enforcement" # what was decided, and why, verbatim
 gsd-fresh                      # reindex what the graph reports stale
 gsd-credits                    # switch subscription ↔ pay-per-token, then rebake
 gsd-compact-all ~/Projects     # turn on compact artifacts across projects
+gsd-context                    # what the agent loads before the task starts
+gsd-diff-guard --base origin/main --cmd "uv run pytest"   # read a branch as a reviewer
 ```
 
 `gsd-usage` first: it tells you which of the others you actually need.

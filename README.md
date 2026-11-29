@@ -71,6 +71,8 @@ Beyond the method, the scripts that keep it affordable and grounded:
 | [`bin/gsd-usage`](bin/gsd-usage) | What sessions actually cost — per day, model and agent, at list prices. |
 | [`bin/gsd-recall`](bin/gsd-recall) | Search every past session verbatim. "What did we decide, and why?" |
 | [`bin/gsd-fresh`](bin/gsd-fresh) | Report or reindex stale code-graph indexes. |
+| [`bin/gsd-diff-guard`](bin/gsd-diff-guard) | Read a branch as a reviewer: test config moved, assertion removed, test neutralised, collected count below baseline. |
+| [`bin/gsd-context`](bin/gsd-context) | Count what an agent loads at startup (AGENTS.md, `@` imports, path-less rules); exit 1 over budget. |
 | [`bin/gsd-compact-all`](bin/gsd-compact-all) | Turn on compact artifacts in every project under a root. |
 | [`plugins/gitnexus-guard.ts`](plugins/gitnexus-guard.ts) | Refuses a source edit until the code graph has been queried once. |
 | [`config/defaults.example.json`](config/defaults.example.json) | Three-tier model routing, per agent. |
@@ -100,6 +102,8 @@ overwriting** anything. Model IDs in `config/` must match your provider.
 | [Using it, start to finish](docs/usage.md) | Install, per-repo rules, model routing, the published site |
 | [Model routing](docs/model-routing.md) | Three tiers, per-agent overrides, and the three traps that silently break it |
 | [Cost control](docs/cost-control.md) | Where the money goes and the five rules that bring it down |
+| [Reading an agent's diff](docs/diff-review.md) | The three controls that catch a green suite bought by deleting a test |
+| [Context budget](docs/context-budget.md) | What loads at startup, what waits, and how to measure it |
 | [gitnexus](docs/gitnexus.md) | Give the model the graph instead of the files |
 | [GSD in a team with Linear](docs/gsd-team-linear.md) | Tickets, branches, stacked PRs, conventional commits |
 | [Workspaces and workstreams](docs/gsd-team-workspaces.md) | Parallel features, multiple repos, parallel milestones, shared `.planning/`, onboarding |
