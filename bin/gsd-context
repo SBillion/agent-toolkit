@@ -83,7 +83,7 @@ while IFS= read -r f; do
   case "$f" in
     ./AGENTS.md|./CLAUDE.md|*node_modules/*|*/.git/*|*/vendor/*) continue ;;
   esac
-  add "$f" "read when working in ${f%/*}"
+  d=${f%/*}; add "$f" "read when working in ${d#./}"
   imports "$f" 1 ""
 done < <(find . -maxdepth 4 \( -name AGENTS.md -o -name CLAUDE.md \) -not -path '*/node_modules/*' -not -path '*/.git/*' 2>/dev/null | sort)
 

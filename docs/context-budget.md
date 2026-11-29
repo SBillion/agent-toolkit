@@ -57,7 +57,9 @@ file says so. Ask the runtime:
 | This toolkit | `gsd-context` — counts the startup set and exits 1 over budget |
 
 `gsd-context` reads the repo, expands `@` imports four levels, adds the
-`.claude/rules/*.md` files without `paths:`, and prints the total. Run it after
+`.claude/rules/*.md` files without `paths:`, and counts the nested
+`AGENTS.md`/`CLAUDE.md` of a monorepo separately — they load only when the agent
+works in that package, so the total is the worst case, not the usual one. Run it after
 adding anything to the startup set; run it in CI if the file is load-bearing.
 
 ## Limits
