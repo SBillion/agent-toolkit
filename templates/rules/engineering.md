@@ -54,6 +54,34 @@ gitleaks detect --source . --config .gitleaks.toml
   what the floor is for.
 - Pre-commit runs the same set as CI, so a red CI means a skipped hook.
 
+## Dependencies
+
+- **A dependency an agent proposes is a claim, not a decision.** Check that the
+  name is served by your registry before installing: `curl -s -o /dev/null -w
+  "%{http_code}" https://pypi.org/pypi/<name>/json` (404 is a refusal), or `npm
+  view <name> version`. A name absent today can be published tomorrow —
+  slopsquatting — so "it exists" is not "it is legitimate".
+- **Legitimacy is read, not assumed**: first publication date, number of
+  versions, a source repository you can open. No source link means a written
+  human decision, or no install.
+- **Check the transitive tree too.** A compiled lockfile names what pulled each
+  package in (`# via <parent>` in `pip-compile` output, the `dependencies` graph
+  in `package-lock.json`).
+- **Pin the exact version and the hash, and take the hash from the registry,
+  never from the agent.** Python: `pip-compile --generate-hashes --pip-args='--only-binary
+  :all:'`, install with `--require-hashes`. Node: commit the lockfile and install
+  with `npm ci`; add `--ignore-scripts` when the package does not need a build.
+- **Do not run a stranger's install code.** `--only-binary :all:` and
+  `--ignore-scripts` exist because installing can execute the package's code
+  before any hash check.
+- **Audit what you pinned** (`pip-audit`, `npm audit`). A clean audit means "no
+  known CVE today", not "safe".
+- **Record the refusal**: package, date checked, reason. A refusal nobody wrote
+  down is proposed again next session.
+- Internal registry: one index only (`--no-index --find-links`, or a scoped
+  `npm config set registry @scope:registry`), never a public fallback — the
+  public index is exactly where the invented name gets installed.
+
 ## Tool configuration
 
 - **Every tool that takes a path has its configuration committed at the repo

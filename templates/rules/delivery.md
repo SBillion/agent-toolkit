@@ -134,4 +134,8 @@ feat(runs): stop leaving a finished run on "Read the offer" (INT-42)
   never on `<BASE_BRANCH>`: otherwise it compiles against code that does not
   exist yet and its CI proves nothing. Retarget it to `<BASE_BRANCH>` when the
   dependency merges.
-- Open as a draft until CI is green; then request review.
+- **Draft until the work is finished, and run the suite locally first.** A PR
+  opens as a draft and stays one until the work is done and the full suite passes
+  on your machine. Only then mark it ready for review. Where CI is configured to
+  skip drafts, this saves a run; everywhere, a draft is not reviewed and a ready
+  PR is.

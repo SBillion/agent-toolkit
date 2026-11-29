@@ -65,7 +65,11 @@ Breaking change: `!` after the type/scope plus a `BREAKING CHANGE:` footer.
 
 ## Pull requests
 
-- Never commit or push to `main`. Branch, PR, wait for CI, stop.
+- **Never commit or push to `main`.** Branch, PR, wait for CI, stop.
+- **Draft until the work is finished, and run the suite locally first.** A PR
+  opens as a draft and stays one until the work is done and the full suite passes
+  on your machine; only then mark it ready for review. Where CI skips drafts this
+  saves a run, and everywhere a draft is not reviewed while a ready PR is.
 - **Never merge.** Merge is a human decision, always.
 - Related, dependent changes are stacked (`gh stack init/add/submit`), not
   parallel PRs off `main`. One logical concern per layer.
@@ -90,6 +94,16 @@ Rules that matter for a team:
 - **Verification runs once**, at the end of execution. Do not re-run it "to see".
   A `stale` verification means source files changed after the verifier ran —
   re-execute to regenerate the report and its digest. Never hand-edit a digest.
+- **Every acceptance criterion names the test that proves it** —
+  `tests/integration/test_orders.py::test_blocked_supplier_is_refused` — with one
+  case that must fail and one that must pass. A criterion with no node id cannot
+  be verified, and the verifier has nothing to run; a criterion that only covers
+  the refusal lets an implementation that refuses everything through.
+- **One requirement, one or two tests, one reviewable diff.** If the executor did
+  two things in one commit, refuse it and ask for the slice alone: a mixed diff
+  hides what it changes.
+- **Before dispatching an executor, record two markers** — the commit and the
+  `--collect-only` count — so a test that disappears is visible afterwards.
 - **Small work is `/gsd-quick`**, not a phase. A quick task is cents; a phase is
   dollars.
 - **Keep the plan-check.** It is the cheapest part of the pipeline and the only

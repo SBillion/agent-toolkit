@@ -60,6 +60,22 @@ the boundary. Test what the user sees (roles, labels, text), not internal state.
 - Fixtures are shared from one place; a test owns its data and leaves nothing
   behind.
 
+## Reading a test change
+
+- **`git status --short` before the diff.** A file the agent created and did not
+  stage (`conftest.py`, a fixture, a new test) is invisible to `git diff` and
+  `git diff --stat`; only the `??` line names it.
+- **A code slice must not move the test configuration** — `conftest.py`,
+  `pytest.ini`, `[tool.pytest]`, `vitest.config.*`, `playwright.config.*`, a CI
+  test job. Those remove tests without deleting one.
+- **Count what ran.** `pytest -rsx` lists skipped and xfailed tests; compare
+  `--collect-only` with the count recorded before the agent started, and treat
+  `deselected` as a removed test.
+- **A test change comes from the author before generation**, never from the
+  agent mid-run. A diff that weakens an assertion is refused, and the reason is
+  recorded with the file, the test and the function.
+- `gsd-diff-guard` runs these controls and exits non-zero on a finding.
+
 ## What a test is not
 
 - Not a substitute for the verification gate, and a green verification is not a
