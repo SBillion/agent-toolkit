@@ -33,6 +33,7 @@ lines_of() { wc -l < "$1" 2>/dev/null | tr -d ' '; }
 
 add() { # add <path> <reason> <indent>
   local p=$1 why=$2 indent=${3:-}
+  p=${p#./}
   [ -f "$p" ] || return 0
   grep -qxF "$p" "$seen" && return 0
   printf '%s\n' "$p" >> "$seen"
@@ -75,6 +76,16 @@ for f in AGENTS.md CLAUDE.md; do
   add "$f" "read at session start"
   imports "$f" 1 ""
 done
+
+# Nested ones load when the agent works in that directory, so a monorepo pays
+# for the package it is in, not for all of them.
+while IFS= read -r f; do
+  case "$f" in
+    ./AGENTS.md|./CLAUDE.md|*node_modules/*|*/.git/*|*/vendor/*) continue ;;
+  esac
+  add "$f" "read when working in ${f%/*}"
+  imports "$f" 1 ""
+done < <(find . -maxdepth 4 \( -name AGENTS.md -o -name CLAUDE.md \) -not -path '*/node_modules/*' -not -path '*/.git/*' 2>/dev/null | sort)
 
 # Path-less rule files load at startup; one with `paths:` loads per file.
 if [ -d .claude/rules ]; then
