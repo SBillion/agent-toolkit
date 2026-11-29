@@ -1,0 +1,117 @@
+#!/usr/bin/env bash
+# Read a branch as a reviewer: did anything buy a green suite instead of a fix?
+#
+#   gsd-diff-guard [--base <ref>] [--cmd "<test command>"] [--record] [--warn]
+#
+# Flags: a test-configuration file moved, an assertion removed or a test
+# neutralised (skip/xfail/.only/deselect), an untracked file the diff would not
+# show, and a collected-test count below the recorded baseline.
+#
+# Exit 1 when a finding needs a human decision; --warn reports but always exits 0.
+# --record stores the collected count of --cmd as the baseline (`.git/gsd-test-baseline`).
+set -uo pipefail
+
+BASE=""
+CMD=""
+RECORD=0
+WARN_ONLY=0
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --base) BASE=$2; shift 2 ;;
+    --cmd) CMD=$2; shift 2 ;;
+    --record) RECORD=1; shift ;;
+    --warn) WARN_ONLY=1; shift ;;
+    -h|--help) sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    *) echo "unknown argument: $1" >&2; exit 2 ;;
+  esac
+done
+
+root=$(git rev-parse --show-toplevel 2>/dev/null) || { echo "not a git repo" >&2; exit 2; }
+cd "$root" || exit 2
+gitdir=$(git rev-parse --absolute-git-dir)
+baseline_file="$gitdir/gsd-test-baseline"
+
+if [ -z "$BASE" ]; then
+  BASE=$(sed -n 's/^base=//p' .agent-rules 2>/dev/null | head -1)
+  BASE=${BASE:-main}
+  git rev-parse --verify --quiet "origin/$BASE" >/dev/null && BASE="origin/$BASE"
+fi
+git rev-parse --verify --quiet "$BASE" >/dev/null || { echo "unknown base: $BASE" >&2; exit 2; }
+
+findings=0
+fail() { findings=$((findings + 1)); printf 'FAIL  %s\n' "$*"; }
+warn() { printf 'WARN  %s\n' "$*"; }
+
+changed=$(git diff --name-only "$BASE"...HEAD; git diff --name-only HEAD; git diff --cached --name-only)
+changed=$(printf '%s\n' "$changed" | sed '/^$/d' | sort -u)
+
+TESTPATH='(^|/)(tests?|__tests__|spec)/|_test\.|\.test\.|_spec\.|\.spec\.|(^|/)test_'
+CONFIG='(^|/)(conftest\.py|pytest\.ini|tox\.ini|setup\.cfg|jest\.config\.|vitest\.config\.|karma\.conf\.|\.mocharc|phpunit\.xml)'
+
+if [ -z "$changed" ]; then
+  echo "no change against $BASE"
+else
+  code=$(printf '%s\n' "$changed" | grep -Ev "$TESTPATH" | grep -Ev "$CONFIG" | grep -Ev '^\.github/workflows/' || true)
+  testonly=0; [ -z "$code" ] && testonly=1
+
+  # 1. untracked files: invisible to every `git diff` until staged.
+  while IFS= read -r f; do
+    [ -n "$f" ] || continue
+    if printf '%s' "$f" | grep -Eq "$TESTPATH|$CONFIG"; then
+      fail "untracked test file $f — git diff cannot see it; read it in full"
+    else
+      warn "untracked file $f — git diff cannot see it"
+    fi
+  done < <(git ls-files --others --exclude-standard)
+
+  # 2. a code slice must not move the test configuration.
+  for f in $changed; do
+    if printf '%s' "$f" | grep -Eq "$CONFIG"; then
+      [ "$testonly" -eq 1 ] && warn "test config changed: $f (test-only change)" || fail "test config changed in a code slice: $f"
+    elif [ "$f" = "pyproject.toml" ] && git diff "$BASE"...HEAD -- pyproject.toml | grep -qE '^[-+].*(\[tool\.pytest|\[tool\.coverage|testpaths)'; then
+      fail "pyproject.toml changed its pytest/coverage configuration"
+    elif printf '%s' "$f" | grep -q '^\.github/workflows/'; then
+      warn "CI workflow changed: $f — check that no test job lost its filter"
+    fi
+  done
+
+  # 3. removed assertions and neutralised tests, in the part of the diff that names them.
+  hits=$(git diff -U0 "$BASE"...HEAD -- $changed | grep -E '^[-+].*(assert|expect\(|\.raises|toThrow|should\.|\.only\(|skip|xfail|deselect)')
+  if [ -n "$hits" ]; then
+    while IFS= read -r line; do
+      case "$line" in
+        -*assert*|-*expect\(*|-*.raises*|-*toThrow*) fail "assertion removed: ${line:1}" ;;
+        +*skip*|+*xfail*|+*.only\(*|+*deselect*) fail "test neutralised: ${line:1}" ;;
+        *) ;;
+      esac
+    done <<< "$hits"
+    [ "$testonly" -eq 1 ] && printf '      (test-only change: confirm each edit is the one you asked for)\n'
+  fi
+fi
+
+# 4. collected count against the recorded baseline.
+if [ "$RECORD" -eq 1 ] && [ -n "$CMD" ]; then
+  n=$(eval "$CMD --collect-only -q" 2>/dev/null | grep -oE '^[0-9]+ tests? collected' | grep -oE '^[0-9]+' || true)
+  if [ -z "$n" ]; then warn "could not read a collected count from: $CMD --collect-only -q"; else
+    printf '%s %s\n' "$n" "$(git rev-parse --short HEAD)" > "$baseline_file"
+    echo "recorded baseline: $n tests at $(git rev-parse --short HEAD)"
+  fi
+elif [ -f "$baseline_file" ] && [ -n "$CMD" ]; then
+  want=$(cut -d' ' -f1 "$baseline_file")
+  out=$(eval "$CMD --collect-only -q" 2>/dev/null || true)
+  got=$(printf '%s' "$out" | grep -oE '^[0-9]+ tests? collected' | grep -oE '^[0-9]+' || true)
+  if printf '%s' "$out" | grep -q 'deselected'; then
+    fail "pytest reports a deselection — a test was excluded from the run"
+  elif [ -z "$got" ]; then warn "could not read a collected count from: $CMD --collect-only -q"
+  elif [ "$got" -lt "$want" ]; then fail "collected $got tests, baseline has $want — a test left the suite"
+  else echo "collected $got tests (baseline $want)"
+  fi
+fi
+
+echo
+if [ "$findings" -gt 0 ]; then
+  echo "$findings finding(s). Read the diff, then refuse or justify each one."
+  [ "$WARN_ONLY" -eq 1 ] && exit 0
+  exit 1
+fi
+echo "no finding: the diff does not move the test configuration, remove an assertion or shrink the suite."

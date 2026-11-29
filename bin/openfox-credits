@@ -1,0 +1,72 @@
+#!/usr/bin/env bash
+# Switch OpenFox's default model between the same backends as gsd-credits.
+set -euo pipefail
+
+config="$HOME/Library/Application Support/openfox/config.json"
+[ "$(uname -s)" = Linux ] && config="${XDG_CONFIG_HOME:-$HOME/.config}/openfox/config.json"
+
+model_of() {
+  case "$1" in
+    free) echo opencode/deepseek-v4.1-flash-free ;;
+    deepseek) echo deepseek/deepseek-flash ;;
+    openrouter) echo openrouter/deepseek/deepseek-v4.1-flash-1017 ;;
+    go) echo opencode-go/deepseek-v4.1-flash ;;
+  esac
+}
+
+provider_of() {
+  case "$1" in
+    free) echo opencode ;;
+    deepseek) echo deepseek ;;
+    openrouter) echo openrouter ;;
+    go) echo opencode-go ;;
+  esac
+}
+
+# One provider is active at a time; OpenFox reads defaultModelSelection on start.
+apply() { # $1 = selection, $2 = provider id
+  python3 - "$config" "$1" "$2" <<'PY'
+import json, sys
+path, selection, provider_id = sys.argv[1], sys.argv[2], sys.argv[3]
+with open(path) as f:
+    cfg = json.load(f)
+if not any(p["id"] == provider_id for p in cfg.get("providers", [])):
+    sys.exit("provider %s is not configured" % provider_id)
+for p in cfg["providers"]:
+    p["isActive"] = p["id"] == provider_id
+cfg["defaultModelSelection"] = selection
+cfg["activeProviderId"] = provider_id
+with open(path, "w") as f:
+    json.dump(cfg, f, indent=2)
+    f.write("\n")
+PY
+}
+
+case "${1:-status}" in
+  status)
+    python3 - "$config" <<'PY'
+import json, sys
+cfg = json.load(open(sys.argv[1]))
+print("default:", cfg.get("defaultModelSelection", "(unset)"))
+for p in cfg.get("providers", []):
+    key = "key" if p.get("apiKey") else "NO KEY"
+    print("  %-12s %-45s %s" % (p["id"], p.get("url", ""), key))
+    ids = {p["id"] for p in cfg.get("providers", [])}
+    for pid in ("opencode", "opencode-go"):
+        if pid not in ids:
+            print("missing %s: needs an OpenCode API key (pi auth login %s --api-key)" % (pid, pid))
+PY
+    ;;
+  free|deepseek|openrouter|go)
+    if apply "$(model_of "$1")" "$(provider_of "$1")"; then
+      echo "openfox default -> $(model_of "$1")"
+    else
+      echo "add the provider first (an OpenCode API key is needed for free/go), then retry" >&2
+      exit 1
+    fi
+    ;;
+  *)
+    echo "usage: openfox-credits [free|deepseek|openrouter|go|status]" >&2
+    exit 2
+    ;;
+esac

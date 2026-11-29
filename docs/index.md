@@ -45,6 +45,8 @@ or CI, and no setting prevents the most expensive habit: re-running a phase
 - [Using it, start to finish](usage.md) — install, per-repo rules, routing, the site
 - [Model routing](model-routing.md) — three tiers, and the traps that break them
 - [Cost control](cost-control.md) — where the money goes
+- [Reading an agent's diff](diff-review.md) — the three controls, and the guard
+- [Context budget](context-budget.md) — what loads at startup, and when
 - [gitnexus](gitnexus.md) — the graph instead of the files
 - [GSD in a team with Linear](gsd-team-linear.md) — tickets, branches, PRs
 - [Workspaces and workstreams](gsd-team-workspaces.md) — parallel work, onboarding
@@ -54,6 +56,8 @@ or CI, and no setting prevents the most expensive habit: re-running a phase
 - [`bin/gsd-usage`](https://github.com/SBillion/agent-toolkit/blob/main/bin/gsd-usage) — what a session costs
 - [`bin/gsd-recall`](https://github.com/SBillion/agent-toolkit/blob/main/bin/gsd-recall) — past decisions, verbatim
 - [`bin/gsd-fresh`](https://github.com/SBillion/agent-toolkit/blob/main/bin/gsd-fresh) — stale code-graph indexes
+- [`bin/gsd-diff-guard`](https://github.com/SBillion/agent-toolkit/blob/main/bin/gsd-diff-guard) — the tests a diff weakens or drops
+- [`bin/gsd-context`](https://github.com/SBillion/agent-toolkit/blob/main/bin/gsd-context) — the startup context, in lines
 - [`bin/gsd-credits`](https://github.com/SBillion/agent-toolkit/blob/main/bin/gsd-credits) — provider switch
 - [`bin/gsd-compact-all`](https://github.com/SBillion/agent-toolkit/blob/main/bin/gsd-compact-all) — compact artifacts
 - [`bin/agent-rules`](https://github.com/SBillion/agent-toolkit/blob/main/bin/agent-rules) — install the agent rules in a repo

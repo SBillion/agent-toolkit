@@ -1,0 +1,70 @@
+#!/usr/bin/env bash
+# Switch pi's default model between the same backends as gsd-credits.
+# GSD on pi resolves model ids at run time, so there is nothing to rebake.
+set -euo pipefail
+
+settings="$HOME/.pi/agent/settings.json"
+mkdir -p "$(dirname "$settings")"
+[ -f "$settings" ] || echo '{}' >"$settings"
+
+provider_of() {
+  case "$1" in
+    free) echo opencode ;;
+    deepseek) echo deepseek ;;
+    openrouter) echo openrouter ;;
+    go) echo opencode-go ;;
+  esac
+}
+
+model_of() {
+  case "$1" in
+    free) echo opencode/deepseek-v4.1-flash-free ;;
+    deepseek) echo deepseek/deepseek-flash ;;
+    openrouter) echo openrouter/deepseek/deepseek-v4.1-flash ;;
+    go) echo opencode-go/deepseek-v4.1-flash ;;
+  esac
+}
+
+set_model() {
+  python3 - "$settings" "$1" <<'PY'
+import json, sys
+path, model = sys.argv[1], sys.argv[2]
+with open(path) as f:
+    data = json.load(f)
+data["defaultModel"] = model
+enabled = data.get("enabledModels") or []
+if model not in enabled:
+    enabled.append(model)
+data["enabledModels"] = enabled
+with open(path, "w") as f:
+    json.dump(data, f, indent=2)
+    f.write("\n")
+PY
+}
+
+check() {
+  local p="$1" out
+  out=$(pi auth check --provider "$p" --json --no-refresh 2>/dev/null || true)
+  case "$out" in
+    *'"status":"ready"'*) echo ready ;;
+    *) echo "not ready — pi auth login $p --api-key" ;;
+  esac
+}
+
+case "${1:-status}" in
+  status)
+    echo "default: $(python3 -c 'import json,sys;print(json.load(open(sys.argv[1])).get("defaultModel","(unset)"))' "$settings")"
+    for t in free deepseek openrouter go; do
+      printf '  %-10s %-45s %s\n' "$t" "$(model_of "$t")" "$(check "$(provider_of "$t")")"
+    done
+    ;;
+  free|deepseek|openrouter|go)
+    set_model "$(model_of "$1")"
+    echo "pi default -> $(model_of "$1")"
+    echo "  auth: $(check "$(provider_of "$1")")"
+    ;;
+  *)
+    echo "usage: pi-credits [free|deepseek|openrouter|go|status]" >&2
+    exit 2
+    ;;
+esac

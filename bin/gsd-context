@@ -1,0 +1,111 @@
+#!/usr/bin/env bash
+# Measure the startup context an agent loads before the task begins.
+#
+# Counts AGENTS.md / CLAUDE.md, every file they import with @, and the
+# `.claude/rules/*.md` files with no `paths:` frontmatter. Everything else is
+# loaded later (a rule with paths) or on demand (a path cited, not imported).
+#
+#   gsd-context [repo] [--max N] [--target N]
+#
+# Exit 1 above --max (default 200), which is the ceiling the Claude Code docs
+# give per memory file and this toolkit applies to the whole startup set.
+set -uo pipefail
+
+MAX=200
+TARGET=80
+REPO=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --max) MAX=$2; shift 2 ;;
+    --target) TARGET=$2; shift 2 ;;
+    -h|--help) sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    *) REPO=$1; shift ;;
+  esac
+done
+REPO=${REPO:-$(git rev-parse --show-toplevel 2>/dev/null || pwd)}
+cd "$REPO" || { echo "no such repo: $REPO" >&2; exit 2; }
+
+# depth|path — printed once per file, first reason wins.
+seen=$(mktemp)
+trap 'rm -f "$seen"' EXIT
+
+lines_of() { wc -l < "$1" 2>/dev/null | tr -d ' '; }
+
+add() { # add <path> <reason> <indent>
+  local p=$1 why=$2 indent=${3:-}
+  p=${p#./}
+  [ -f "$p" ] || return 0
+  grep -qxF "$p" "$seen" && return 0
+  printf '%s\n' "$p" >> "$seen"
+  printf '%s%5s  %-42s %s\n' "$indent" "$(lines_of "$p")" "${p#"$REPO"/}" "$why"
+  total=$((total + $(lines_of "$p")))
+}
+
+# Imported files, four levels deep: Claude Code's own import depth.
+imports() { # imports <file> <depth> <indent>
+  local f=$1 depth=$2 indent=$3 line target
+  [ "$depth" -le 4 ] || return 0
+  while IFS= read -r line; do
+    target=${line#*@}
+    target=${target%%[[:space:]]*}
+    case "$target" in
+      http*|mailto:*|"") continue ;;
+    esac
+    target=${target#./}
+    target=${target//\/.\//\/}
+    case "$target" in
+      "~"/*) target="$HOME/${target#\~/}" ;;
+      /*) ;;
+      *) target="$(dirname "$f")/$target" ;;
+    esac
+    [ -f "$target" ] || continue
+    case "$target" in
+      *node_modules*|*/.git/*) continue ;;
+    esac
+    add "$target" "imported by ${f#"$REPO"/}" "$indent  "
+    imports "$target" $((depth + 1)) "$indent  "
+  done < <(grep -E '^[[:space:]]*@[^[:space:]]+' "$f" 2>/dev/null)
+}
+
+total=0
+echo "startup context in ${REPO}"
+echo
+
+for f in AGENTS.md CLAUDE.md; do
+  [ -f "$f" ] || continue
+  add "$f" "read at session start"
+  imports "$f" 1 ""
+done
+
+# Nested ones load when the agent works in that directory, so a monorepo pays
+# for the package it is in, not for all of them.
+while IFS= read -r f; do
+  case "$f" in
+    ./AGENTS.md|./CLAUDE.md|*node_modules/*|*/.git/*|*/vendor/*) continue ;;
+  esac
+  d=${f%/*}; add "$f" "read when working in ${d#./}"
+  imports "$f" 1 ""
+done < <(find . -maxdepth 4 \( -name AGENTS.md -o -name CLAUDE.md \) -not -path '*/node_modules/*' -not -path '*/.git/*' 2>/dev/null | sort)
+
+# Path-less rule files load at startup; one with `paths:` loads per file.
+if [ -d .claude/rules ]; then
+  for r in .claude/rules/*.md; do
+    [ -f "$r" ] || continue
+    if grep -qE '^paths:' "$r"; then
+      printf '%5s  %-42s %s\n' "" "${r#"$REPO"/}" "scoped — not counted"
+      continue
+    fi
+    add "$r" "no paths: — read at session start"
+  done
+fi
+
+echo
+if [ "$total" -gt "$MAX" ]; then
+  printf 'TOTAL %s lines — over the %s ceiling. Move a module rule under .claude/rules/ with `paths:`, or cite a large document by path instead of importing it with @.\n' "$total" "$MAX"
+  exit 1
+fi
+if [ "$total" -gt "$TARGET" ]; then
+  printf 'TOTAL %s lines — inside the %s ceiling, above the ~%s target. Fine, but nothing else belongs here.\n' "$total" "$MAX" "$TARGET"
+  exit 0
+fi
+printf 'TOTAL %s lines — inside the ~%s target.\n' "$total" "$TARGET"

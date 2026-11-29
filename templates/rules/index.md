@@ -17,3 +17,8 @@ touches; read [`delivery.md`](delivery.md) before your first branch or commit.
 
 These files are the only source of these rules. `AGENTS.md` points here; it does
 not restate them. When a rule changes, change it here.
+
+`.agent-rules` at the repo root names the project variables (tracker, prefix,
+integration branch, stacks). A repo with `rules=local` commits this directory and
+it is the source of truth there; the others read the shared library at
+`~/.agent-rules/`.
